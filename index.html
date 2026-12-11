@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MATERIA // 01 — Живая WebGL-инсталляция</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+  <!-- WebGL2/1 Living Matter Shader Canvas -->
+  <canvas id="gl-canvas"></canvas>
+  <!-- 2D Telemetry & Shockwave Overlay Canvas -->
+  <canvas id="fx-canvas"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Restore HUD floating pill when in Zen Mode -->
+  <button id="zen-restore" type="button"
+          class="fixed top-5 right-5 z-30 hidden px-3.5 py-1.5 rounded-full text-xs font-mono-tech tracking-widest uppercase backdrop-blur-md border transition-opacity"
+          style="background: var(--glass); border-color: var(--glass-border); color: var(--ink);">
+    [H] Показать интерфейс
+  </button>
+
+  <!-- Main Spatial HUD -->
+  <div class="hud-layer flex flex-col justify-between p-4 sm:p-7">
+
+    <!-- TOP BAR -->
+    <header class="flex items-start justify-between gap-4">
+      <div class="hud-interactive editorial-contrast">
+        <div class="flex items-center gap-3">
+          <span class="w-2.5 h-2.5 rounded-full" id="state-dot" style="background: var(--accent);"></span>
+          <span class="font-mono-tech text-xs tracking-[0.26em] uppercase font-semibold">MATERIA // 01</span>
+        </div>
+        <div id="coord-readout" class="font-mono-tech text-xs mt-1.5 tracking-wider" style="color: var(--ink-dim);">
+          X 0.500 · Y 0.500 · ΔV 0.00
+        </div>
+      </div>
+
+      <div class="hud-interactive flex flex-wrap items-center justify-end gap-2">
+        <button id="btn-audio" type="button"
+                class="px-3.5 py-1.5 rounded-full border backdrop-blur-md text-xs font-mono-tech tracking-wider flex items-center gap-2 transition-all hover:bg-white/10"
+                style="background: var(--glass); border-color: var(--glass-border);">
+          <span id="audio-led" class="w-1.5 h-1.5 rounded-full" style="background: rgba(255,255,255,0.4);"></span>
+          <span id="audio-txt">ЗВУК: ВЫКЛ</span>
+        </button>
+
+        <button id="btn-mic" type="button" title="Реакция материи на голос и музыку"
+                class="px-3.5 py-1.5 rounded-full border backdrop-blur-md text-xs font-mono-tech tracking-wider flex items-center gap-2 transition-all hover:bg-white/10"
+                style="background: var(--glass); border-color: var(--glass-border);">
+          <span id="mic-led" class="w-1.5 h-1.5 rounded-full" style="background: rgba(255,255,255,0.4);"></span>
+          <span id="mic-txt">МИКРОФОН</span>
+        </button>
+
+        <button id="btn-snap" type="button"
+                class="px-3.5 py-1.5 rounded-full border backdrop-blur-md text-xs font-mono-tech tracking-wider transition-all hover:bg-white/10"
+                style="background: var(--glass); border-color: var(--glass-border);">
+          СНИМОК
+        </button>
+
+        <button id="btn-zen" type="button" title="Скрыть интерфейс (клавиша H)"
+                class="hidden sm:inline-flex px-3.5 py-1.5 rounded-full border backdrop-blur-md text-xs font-mono-tech tracking-wider transition-all hover:bg-white/10"
+                style="background: var(--glass); border-color: var(--glass-border);">
+          ДЗЕН [H]
+        </button>
+
+        <button id="btn-info" type="button"
+                class="px-3.5 py-1.5 rounded-full text-xs font-mono-tech tracking-wider transition-transform active:scale-95"
+                style="background: var(--ink); color: #08080a;">
+          ФИЗИКА
+        </button>
+      </div>
+    </header>
+
+    <!-- CENTER-LEFT EDITORIAL TITLE (Non-blocking, with 3D parallax) -->
+    <main id="hero-main" class="my-auto max-w-2xl pointer-events-none select-none py-4 editorial-contrast editorial-scrim"
+          style="transition: transform 0.12s ease-out;">
+      <div class="font-mono-tech text-xs tracking-[0.24em] uppercase mb-3 font-semibold" id="phase-kicker" style="color: var(--accent);">
+        ФАЗА 01 / ФЕРРОФЛЮИД
+      </div>
+      <h1 id="phase-title" class="font-display text-4xl sm:text-6xl lg:text-7xl leading-[0.98] tracking-[-0.03em] font-normal" style="color: var(--ink);">
+        Жидкий металл<br/>под магнитным полем
+      </h1>
+      <p id="phase-desc" class="mt-4 text-sm sm:text-base max-w-md leading-relaxed" style="color: var(--ink-dim);">
+        Двигайте курсор, чтобы деформировать поверхность. Клик — ударная волна. Удерживайте кнопку для создания вихря.
+      </p>
+    </main>
+
+    <!-- BOTTOM INSTRUMENT DOCK -->
+    <footer class="hud-interactive grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+
+      <!-- Phase Switcher (01 .. 05) -->
+      <div class="lg:col-span-6 flex items-center gap-1.5 p-1.5 rounded-2xl border backdrop-blur-xl overflow-x-auto"
+           style="background: var(--glass); border-color: var(--glass-border);">
+        <button type="button" data-phase="0" class="phase-btn shrink-0 flex-1 py-2 px-2.5 rounded-xl text-left transition-all"
+                style="background: rgba(255,255,255,0.16); color: var(--ink);">
+          <div class="font-mono-tech text-[10px]" style="color: var(--accent);">01 [1]</div>
+          <div class="text-xs font-medium mt-0.5 whitespace-nowrap">Феррофлюид</div>
+        </button>
+        <button type="button" data-phase="1" class="phase-btn shrink-0 flex-1 py-2 px-2.5 rounded-xl text-left transition-all hover:bg-white/10"
+                style="color: var(--ink-dim);">
+          <div class="font-mono-tech text-[10px]" style="color: var(--ink-dim);">02 [2]</div>
+          <div class="text-xs font-medium mt-0.5 whitespace-nowrap">Корона</div>
+        </button>
+        <button type="button" data-phase="2" class="phase-btn shrink-0 flex-1 py-2 px-2.5 rounded-xl text-left transition-all hover:bg-white/10"
+                style="color: var(--ink-dim);">
+          <div class="font-mono-tech text-[10px]" style="color: var(--ink-dim);">03 [3]</div>
+          <div class="text-xs font-medium mt-0.5 whitespace-nowrap">Бездна</div>
+        </button>
+        <button type="button" data-phase="3" class="phase-btn shrink-0 flex-1 py-2 px-2.5 rounded-xl text-left transition-all hover:bg-white/10"
+                style="color: var(--ink-dim);">
+          <div class="font-mono-tech text-[10px]" style="color: var(--ink-dim);">04 [4]</div>
+          <div class="text-xs font-medium mt-0.5 whitespace-nowrap">Кристалл</div>
+        </button>
+        <button type="button" data-phase="4" class="phase-btn shrink-0 flex-1 py-2 px-2.5 rounded-xl text-left transition-all hover:bg-white/10"
+                style="color: var(--ink-dim);">
+          <div class="font-mono-tech text-[10px]" style="color: var(--ink-dim);">05 [5]</div>
+          <div class="text-xs font-medium mt-0.5 whitespace-nowrap">Эфир</div>
+        </button>
+      </div>
+
+      <!-- Sliders + Live Oscilloscope -->
+      <div class="lg:col-span-6 p-3.5 sm:p-4 rounded-2xl border backdrop-blur-xl grid grid-cols-2 sm:grid-cols-4 gap-4 items-center"
+           style="background: var(--glass); border-color: var(--glass-border);">
+        <div>
+          <div class="flex justify-between font-mono-tech text-[11px] mb-2" style="color: var(--ink-dim);">
+            <span>ВЯЗКОСТЬ</span>
+            <span id="val-warp">1.8</span>
+          </div>
+          <input id="sl-warp" type="range" min="0.4" max="4.0" step="0.1" value="1.8" class="studio-slider" />
+        </div>
+
+        <div>
+          <div class="flex justify-between font-mono-tech text-[11px] mb-2" style="color: var(--ink-dim);">
+            <span>ТУРБУЛЕНТНОСТЬ</span>
+            <span id="val-speed">1.0</span>
+          </div>
+          <input id="sl-speed" type="range" min="0.2" max="2.8" step="0.1" value="1.0" class="studio-slider" />
+        </div>
+
+        <div>
+          <div class="flex justify-between font-mono-tech text-[11px] mb-2" style="color: var(--ink-dim);">
+            <span>РЕЛЬЕФ</span>
+            <span id="val-spec">1.4</span>
+          </div>
+          <input id="sl-spec" type="range" min="0.3" max="3.0" step="0.1" value="1.4" class="studio-slider" />
+        </div>
+
+        <!-- Real-time Oscilloscope -->
+        <div class="flex flex-col">
+          <div class="flex justify-between font-mono-tech text-[11px] mb-1" style="color: var(--ink-dim);">
+            <span>ОСЦИЛЛОГРАФ</span>
+            <span id="fps-readout">60 FPS</span>
+          </div>
+          <canvas id="scope-canvas" class="w-full h-7 rounded bg-black/30"></canvas>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Slide-out Physics & Info Drawer -->
+  <aside id="info-drawer" class="closed fixed top-0 right-0 bottom-0 w-full max-w-md z-40 border-l backdrop-blur-2xl p-6 sm:p-8 flex flex-col justify-between overflow-y-auto"
+         style="background: rgba(10, 10, 12, 0.88); border-color: var(--glass-border);">
+    <div>
+      <div class="flex items-center justify-between mb-8">
+        <span class="font-mono-tech text-xs tracking-[0.2em] uppercase" style="color: var(--accent);">АРХИТЕКТУРА СЦЕНЫ</span>
+        <button id="close-info" type="button" class="w-8 h-8 rounded-full border flex items-center justify-center text-xs hover:bg-white/10"
+                style="border-color: var(--glass-border);">✕</button>
+      </div>
+
+      <h2 class="font-display text-3xl mb-4">Как устроена MATERIA // 01</h2>
+      <p class="text-sm leading-relaxed mb-6" style="color: var(--ink-dim);">
+        На экране работает процедурный GLSL-шейдер в реальном времени без единого видеофайла или внешней картинки.
+      </p>
+
+      <div class="space-y-5 text-sm border-t pt-6" style="border-color: var(--glass-border);">
+        <div>
+          <div class="font-mono-tech text-xs mb-1" style="color: var(--ink);">01. ДОМЕННОЕ ИСКАЖЕНИЕ (DOMAIN WARPING)</div>
+          <p class="text-xs leading-relaxed" style="color: var(--ink-dim);">
+            Фрактальный шум (FBM) вкладывается сам в себя трижды, создавая органические вихри, которые математически вычисляют нормали поверхности для бликов света.
+          </p>
+        </div>
+
+        <div>
+          <div class="font-mono-tech text-xs mb-1" style="color: var(--ink);">02. ИНТЕРАКТИВНАЯ ГРАВИТАЦИЯ</div>
+          <p class="text-xs leading-relaxed" style="color: var(--ink-dim);">
+            Ваш курсор создаёт локальное искажение поля, удержание кнопки закручивает вихрь, а клик запускает радиальную ударную волну через весь шейдер.
+          </p>
+        </div>
+
+        <div>
+          <div class="font-mono-tech text-xs mb-1" style="color: var(--ink);">03. СИНТЕЗАТОР WEB AUDIO API</div>
+          <p class="text-xs leading-relaxed" style="color: var(--ink-dim);">
+            При включении звука работает двухголосный FM-синтезатор с фильтром нижних частот: частота среза реагирует на скорость движения курсора, а клики рождают гармонические аккорды.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="pt-6 mt-8 border-t flex items-center justify-between font-mono-tech text-xs" style="border-color: var(--glass-border); color: var(--ink-dim);">
+      <span>GLSL + WEB AUDIO + CANVAS2D</span>
+      <span>КЛАВИШИ: 1–5 · H</span>
+    </div>
+  </aside>
+
+  <script src="./app.js"></script>
+</body>
+</html>
